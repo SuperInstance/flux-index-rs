@@ -1,9 +1,11 @@
 [package]
 name = "flux-index"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Inverted index for fast text search — TF-IDF scoring, posting lists, prefix queries"
 license = "MIT"
 keywords = ["search", "index", "tfidf", "text", "inverted-index"]
+repository = "https://github.com/SuperInstance/flux-index-rs"
+exclude = ["AGENT.md", "memory/"]
 
 [dependencies]
