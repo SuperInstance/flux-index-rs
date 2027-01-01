@@ -60,6 +60,8 @@ impl InvertedIndex {
     /// Add a document to the index.
     pub fn add(&mut self, doc: Document) {
         let id = doc.id;
+        // Adding an id again replaces the earlier document.
+        self.remove(id);
         let len = doc.tokens.len();
         self.doc_lengths.insert(id, len);
         self.total_docs += 1;
@@ -163,7 +165,7 @@ impl InvertedIndex {
             })
             .collect();
 
-        scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+        scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
         scored.truncate(limit);
         scored
     }
@@ -298,3 +300,7 @@ mod tests {
         assert_eq!(count, 2); // "hello" and "world" match
     }
 }
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;

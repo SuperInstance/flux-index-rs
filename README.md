@@ -1,6 +1,6 @@
 # flux-index-rs
 
-Inverted index for fast text search with TF-IDF scoring, cosine similarity ranking, prefix autocomplete, and fuzzy matching.
+Inverted index for fast text search with TF-IDF scoring, cosine similarity ranking, and prefix autocomplete.
 
 ## What This Gives You
 
@@ -8,7 +8,7 @@ Inverted index for fast text search with TF-IDF scoring, cosine similarity ranki
 - **TF-IDF scoring** — Term frequency × inverse document frequency ranking
 - **Cosine similarity** — Vector-space ranking for query relevance
 - **Prefix search** — Autocomplete-style prefix matching
-- **Fuzzy matching** — Approximate string matching for typo tolerance
+- **Word overlap** — count how many query words a document contains (exact words; no typo tolerance)
 - **Zero dependencies** — Pure Rust, `std` + `HashMap` only
 
 ## Quick Start
@@ -23,17 +23,17 @@ idx.add(Document::new(3, "a quick red fox"));
 
 // TF-IDF search with cosine similarity ranking
 let results = idx.search("quick fox", 10);
-for hit in &results {
-    println!("doc {} score: {:.4}", hit.id, hit.score);
+for (id, score) in &results {
+    println!("doc {id} score: {score:.4}");
 }
 
-// Prefix autocomplete
-let suggestions = idx.prefix_search("bro", 5);
-// → ["brown"]
+// Prefix autocomplete over indexed words
+let mut suggestions = idx.prefix_search("bro");
+suggestions.sort();
+assert_eq!(suggestions, ["brown"]);
 
-// Fuzzy matching
-let fuzzy = idx.fuzzy_search("quikc", 1, 5);  // max edit distance 1
-// → matches "quick"
+// How many query words document 1 contains
+assert_eq!(idx.fuzzy_match("quick dog", 1), 1);
 ```
 
 ## API Reference
@@ -43,24 +43,20 @@ let fuzzy = idx.fuzzy_search("quikc", 1, 5);  // max edit distance 1
 | Method | Description |
 |--------|-------------|
 | `new()` | Create empty index |
-| `add(document)` | Index a document |
-| `search(query, limit)` | TF-IDF cosine similarity search |
-| `prefix_search(prefix, limit)` | Autocomplete prefix matching |
-| `fuzzy_search(term, max_dist, limit)` | Approximate matching |
+| `add(document)` | Index a document; the same id again replaces it |
+| `remove(id)` | Remove a document |
+| `search(query, limit)` | `(id, score)` pairs, best first |
+| `prefix_search(prefix)` | Indexed words with that prefix |
+| `fuzzy_match(query, id)` | Count of query words found in the document (exact match) |
 
 ### `Document`
 
 ```rust
-Document::new(id, text)    // Create document with ID and text content
+use flux_index::Document;
+
+let doc = Document::new(7, "text content");
+assert_eq!(doc.tokens, ["text", "content"]);
 ```
-
-### `SearchResult`
-
-| Field | Description |
-|-------|-------------|
-| `id` | Document ID |
-| `score` | Cosine similarity score |
-| `terms_matched` | Number of query terms found |
 
 ## How It Fits
 
@@ -70,8 +66,6 @@ Document::new(id, text)    // Create document with ID and text content
 - **[flux-genome](https://github.com/SuperInstance/flux-genome)** — Search musical tradition genomes by feature similarity
 
 ## Testing
-
-7 tests covering indexing, TF-IDF scoring, cosine similarity ranking, prefix search, and fuzzy matching.
 
 ```bash
 cargo test
